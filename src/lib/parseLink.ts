@@ -13,6 +13,14 @@ export function normalizeUrl(raw: string): string {
   return `https://${trimmed}`
 }
 
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 export function parseSocialLink(raw: string): ParsedLink | { error: string } {
   const normalized = normalizeUrl(raw)
   if (!normalized) {
@@ -38,7 +46,10 @@ export function parseSocialLink(raw: string): ParsedLink | { error: string } {
     return {
       url: url.toString(),
       source: 'ig',
-      hintTitle: slug && slug !== 'p' && slug !== 'reel' ? decodeURIComponent(slug) : 'IG 新收藏',
+      hintTitle:
+        slug && slug !== 'p' && slug !== 'reel' && slug !== 'share'
+          ? safeDecode(slug)
+          : 'IG 新收藏',
     }
   }
 
@@ -48,11 +59,11 @@ export function parseSocialLink(raw: string): ParsedLink | { error: string } {
     const slug =
       postIdx >= 0 && parts[postIdx + 1]
         ? parts[postIdx + 1]
-        : parts[parts.length - 1] ?? ''
+        : (parts[parts.length - 1] ?? '')
     return {
       url: url.toString(),
       source: 'threads',
-      hintTitle: slug ? decodeURIComponent(slug) : 'Threads 新收藏',
+      hintTitle: slug ? safeDecode(slug) : 'Threads 新收藏',
     }
   }
 

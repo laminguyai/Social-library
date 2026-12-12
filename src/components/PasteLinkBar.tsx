@@ -22,21 +22,29 @@ export function PasteLinkBar({ onCreate }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
 
-  const startDraft = () => {
+  const buildDraftFromInput = (): Draft | null => {
     const parsed = parseSocialLink(urlInput)
     if ('error' in parsed) {
       setError(parsed.error)
-      setDraft(null)
-      return
+      return null
     }
     setError(null)
-    setDraft({
+    return {
       url: parsed.url,
       source: parsed.source,
       title: parsed.hintTitle.slice(0, 40) || '新收藏',
       place: '待補地點',
       category: 'food',
-    })
+    }
+  }
+
+  const startDraft = () => {
+    const next = buildDraftFromInput()
+    if (!next) {
+      setDraft(null)
+      return
+    }
+    setDraft(next)
   }
 
   const submit = () => {
@@ -44,16 +52,25 @@ export function PasteLinkBar({ onCreate }: Props) {
       startDraft()
       return
     }
+
+    // Re-parse the live URL field so edits after draft start are not ignored
+    const parsed = parseSocialLink(urlInput)
+    if ('error' in parsed) {
+      setError(parsed.error)
+      return
+    }
+
     if (!draft.title.trim() || !draft.place.trim()) {
       setError('請填寫標題與地點')
       return
     }
+
     onCreate({
       title: draft.title.trim(),
       place: draft.place.trim(),
       category: draft.category,
-      source: draft.source,
-      url: draft.url,
+      source: parsed.source,
+      url: parsed.url,
       note: '從貼上連結新增（尚未抓取原文，可之後再編輯）',
       tags: ['新收藏'],
       thumb: brandPlaceholderThumb(draft.category, draft.title.trim()),
@@ -79,8 +96,17 @@ export function PasteLinkBar({ onCreate }: Props) {
           placeholder="貼上 Instagram 或 Threads 連結…"
           value={urlInput}
           onChange={(e) => {
-            setUrlInput(e.target.value)
+            const nextUrl = e.target.value
+            setUrlInput(nextUrl)
             setError(null)
+            if (!draft) return
+            const parsed = parseSocialLink(nextUrl)
+            if ('error' in parsed) return
+            setDraft((cur) =>
+              cur
+                ? { ...cur, url: parsed.url, source: parsed.source }
+                : cur,
+            )
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {

@@ -562,6 +562,8 @@
   flex: 1;
   min-height: 0;
   position: relative;
+  z-index: 0;
+  isolation: isolate;
 }
 
 .sl-map {
@@ -595,7 +597,8 @@
   left: 0.85rem;
   right: 0.85rem;
   bottom: calc(4.4rem + env(safe-area-inset-bottom));
-  z-index: 5;
+  z-index: 30;
+
   display: flex;
   align-items: center;
   gap: 0.5rem;
