@@ -137,14 +137,24 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
           onFocus={() => onInteract?.()}
           onChange={(e) => {
             const nextUrl = e.target.value
-            const jumped = nextUrl.length - urlInput.length > 8
+            const prevUrl = urlInput
+            // Native paste may skip onPaste (e.g. text/uri-list only). Detect
+            // paste-like edits: big growth, empty→filled, or full replace.
+            const looksLikePaste =
+              nextUrl.length - prevUrl.length > 8 ||
+              (prevUrl.length === 0 && nextUrl.trim().length > 12) ||
+              (prevUrl.length > 0 &&
+                nextUrl !== prevUrl &&
+                !nextUrl.startsWith(prevUrl) &&
+                !prevUrl.startsWith(nextUrl))
+
             setUrlInput(nextUrl)
-            setError(null)
 
             const parsed = parseSocialLink(nextUrl)
-            if ('error' in parsed) return
 
             if (draft) {
+              setError(null)
+              if ('error' in parsed) return
               // Preserve title / place / category while the user tweaks the URL
               setDraft((cur) =>
                 cur ? draftFromParsed(parsed, cur, { keepFields: true }) : cur,
@@ -152,14 +162,16 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
               return
             }
 
-            // Native paste with only text/uri-list may skip onPaste; treat a
-            // large value jump as paste and open the draft.
-            if (jumped) {
-              openDraftFromRaw(nextUrl, {
-                showEmptyError: false,
-                keepFields: false,
-              })
+            if (!looksLikePaste) {
+              setError(null)
+              return
             }
+
+            // Same feedback path as onPaste (including invalid URL errors)
+            openDraftFromRaw(nextUrl, {
+              showEmptyError: true,
+              keepFields: false,
+            })
           }}
           onPaste={(e) => {
             const text = clipboardUrl(e.clipboardData)
