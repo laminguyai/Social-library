@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Save } from '../data/saves'
+import { formatAddedDate } from '../lib/dates'
 import { ThumbImage } from './ThumbImage'
 
 const CATEGORY_LABEL = { food: '好吃', fun: '好玩' } as const
@@ -52,6 +53,9 @@ export function SavesList({ saves, selectedId, onSelect, onDelete }: Props) {
                   <h2 className="sl-list-title">{save.title}</h2>
                   <p className="sl-list-place">{save.place}</p>
                   <p className="sl-list-area">{save.area}</p>
+                  <p className="sl-list-added">
+                    添加日期 {formatAddedDate(save.addedAt)}
+                  </p>
                 </div>
                 <ThumbImage
                   thumb={save.thumb}

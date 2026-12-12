@@ -505,6 +505,14 @@
   color: var(--whale);
 }
 
+.sl-list-added,
+.sl-detail-added {
+  margin: 0.3rem 0 0;
+  font-size: 0.75rem;
+  color: var(--grauzone);
+  letter-spacing: 0.02em;
+}
+
 .sl-list-url {
   margin: 0.35rem 0 0.35rem;
   font-size: 0.72rem;
@@ -727,9 +735,13 @@
 }
 
 .sl-detail-area {
-  margin: 0.2rem 0 0.65rem;
+  margin: 0.2rem 0 0;
   font-size: 0.82rem;
   color: var(--whale);
+}
+
+.sl-detail-added {
+  margin: 0.35rem 0 0.65rem;
 }
 
 .sl-detail-link {

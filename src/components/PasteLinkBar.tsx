@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Category, Save, Source } from '../data/saves'
+import { todayDateString } from '../lib/dates'
 import { parseSocialLink } from '../lib/parseLink'
 import { brandPlaceholderThumb } from '../lib/thumb'
 
@@ -73,6 +74,7 @@ export function PasteLinkBar({ onCreate }: Props) {
       url: parsed.url,
       note: '從貼上連結新增（尚未抓取原文，可之後再編輯）',
       tags: ['新收藏'],
+      addedAt: todayDateString(),
       thumb: brandPlaceholderThumb(draft.category, draft.title.trim()),
       ...DEFAULT_COORDS,
     })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Save } from '../data/saves'
+import { formatAddedDate } from '../lib/dates'
 import { ThumbImage } from './ThumbImage'
 
 type Props = {
@@ -44,6 +45,9 @@ export function DetailPanel({ save, onClose, onOpenMap, onDelete }: Props) {
         </div>
         <p className="sl-detail-place">{save.place}</p>
         <p className="sl-detail-area">{save.area}</p>
+        <p className="sl-detail-added">
+          添加日期 {formatAddedDate(save.addedAt)}
+        </p>
         <a className="sl-detail-link" href={save.url} target="_blank" rel="noreferrer">
           {save.url}
         </a>

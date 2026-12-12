@@ -16,6 +16,8 @@ export type Save = {
   lat: number
   lng: number
   area: string
+  /** Date the link was added, YYYY-MM-DD */
+  addedAt: string
   /** Optional preview image; omit → brand placeholder */
   thumb?: string
 }
@@ -39,6 +41,7 @@ const SEEDS: SaveSeed[] = [
     lat: 37.5665,
     lng: 126.978,
     area: '首爾',
+    addedAt: '2026-12-12',
     thumb: '/thumbs/ig-real-1.jpg',
   },
   {
@@ -53,6 +56,7 @@ const SEEDS: SaveSeed[] = [
     lat: 37.5446,
     lng: 127.0557,
     area: '首爾 · 聖水洞',
+    addedAt: '2026-12-12',
     thumb: '/thumbs/ig-real-2.jpg',
   },
   {
@@ -67,6 +71,7 @@ const SEEDS: SaveSeed[] = [
     lat: 25.0421,
     lng: 121.5285,
     area: '台北 · 中正',
+    addedAt: '2026-12-10',
   },
   {
     id: '2',
@@ -80,6 +85,7 @@ const SEEDS: SaveSeed[] = [
     lat: 25.0568,
     lng: 121.5082,
     area: '台北 · 大同',
+    addedAt: '2026-12-08',
   },
   {
     id: '3',
@@ -93,6 +99,7 @@ const SEEDS: SaveSeed[] = [
     lat: 24.1477,
     lng: 120.6736,
     area: '台中 · 中區',
+    addedAt: '2026-11-28',
   },
   {
     id: '4',
@@ -106,6 +113,7 @@ const SEEDS: SaveSeed[] = [
     lat: 25.1096,
     lng: 121.8452,
     area: '新北 · 瑞芳',
+    addedAt: '2026-11-20',
   },
   {
     id: '5',
@@ -119,6 +127,7 @@ const SEEDS: SaveSeed[] = [
     lat: 22.2819,
     lng: 114.1556,
     area: '香港 · 中環',
+    addedAt: '2026-11-15',
   },
   {
     id: '6',
@@ -132,6 +141,7 @@ const SEEDS: SaveSeed[] = [
     lat: 22.294,
     lng: 114.1722,
     area: '香港 · 九龍',
+    addedAt: '2026-11-09',
   },
   {
     id: '7',
@@ -145,6 +155,7 @@ const SEEDS: SaveSeed[] = [
     lat: 25.0395,
     lng: 121.567,
     area: '台北 · 信義',
+    addedAt: '2026-10-30',
   },
   {
     id: '8',
@@ -158,6 +169,7 @@ const SEEDS: SaveSeed[] = [
     lat: 25.0726,
     lng: 121.5247,
     area: '台北 · 中山',
+    addedAt: '2026-10-22',
   },
   {
     id: '9',
@@ -171,6 +183,7 @@ const SEEDS: SaveSeed[] = [
     lat: 25.0528,
     lng: 121.5228,
     area: '台北 · 中山',
+    addedAt: '2026-10-14',
   },
   {
     id: '10',
@@ -184,6 +197,7 @@ const SEEDS: SaveSeed[] = [
     lat: 22.2085,
     lng: 114.0294,
     area: '香港 · 長洲',
+    addedAt: '2026-10-05',
   },
   {
     id: '11',
@@ -197,6 +211,7 @@ const SEEDS: SaveSeed[] = [
     lat: 25.0562,
     lng: 121.5155,
     area: '台北 · 大同',
+    addedAt: '2026-09-28',
   },
   {
     id: '12',
@@ -210,6 +225,7 @@ const SEEDS: SaveSeed[] = [
     lat: 25.0437,
     lng: 121.5608,
     area: '台北 · 信義',
+    addedAt: '2026-09-18',
   },
 ]
 
