@@ -14,38 +14,48 @@ type Draft = {
 
 type Props = {
   onCreate: (save: Omit<Save, 'id'>) => void
+  /** Close overlays (e.g. detail sheet) when the user starts adding */
+  onInteract?: () => void
 }
 
 const DEFAULT_COORDS = { lat: 25.033, lng: 121.5654, area: '待補地區' }
 
-export function PasteLinkBar({ onCreate }: Props) {
+function draftFromParsed(
+  parsed: { url: string; source: Source; hintTitle: string },
+  prev: Draft | null,
+): Draft {
+  const sameUrl = prev?.url === parsed.url
+  return {
+    url: parsed.url,
+    source: parsed.source,
+    title: sameUrl && prev?.title ? prev.title : parsed.hintTitle.slice(0, 40) || '新收藏',
+    place: sameUrl && prev?.place ? prev.place : '待補地點',
+    category: sameUrl && prev?.category ? prev.category : 'food',
+  }
+}
+
+export function PasteLinkBar({ onCreate, onInteract }: Props) {
   const [urlInput, setUrlInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
 
-  const buildDraftFromInput = (): Draft | null => {
-    const parsed = parseSocialLink(urlInput)
+  const openDraftFromRaw = (raw: string, { showEmptyError }: { showEmptyError: boolean }) => {
+    const parsed = parseSocialLink(raw)
     if ('error' in parsed) {
-      setError(parsed.error)
-      return null
+      if (showEmptyError || raw.trim()) {
+        setError(parsed.error)
+      }
+      setDraft(null)
+      return false
     }
     setError(null)
-    return {
-      url: parsed.url,
-      source: parsed.source,
-      title: parsed.hintTitle.slice(0, 40) || '新收藏',
-      place: '待補地點',
-      category: 'food',
-    }
+    onInteract?.()
+    setDraft((prev) => draftFromParsed(parsed, prev))
+    return true
   }
 
   const startDraft = () => {
-    const next = buildDraftFromInput()
-    if (!next) {
-      setDraft(null)
-      return
-    }
-    setDraft(next)
+    openDraftFromRaw(urlInput, { showEmptyError: true })
   }
 
   const submit = () => {
@@ -92,7 +102,7 @@ export function PasteLinkBar({ onCreate }: Props) {
         <input
           id="sl-paste-url"
           className="sl-paste-input"
-          type="url"
+          type="text"
           inputMode="url"
           autoComplete="url"
           placeholder="貼上 Instagram 或 Threads 連結…"
@@ -104,11 +114,15 @@ export function PasteLinkBar({ onCreate }: Props) {
             if (!draft) return
             const parsed = parseSocialLink(nextUrl)
             if ('error' in parsed) return
-            setDraft((cur) =>
-              cur
-                ? { ...cur, url: parsed.url, source: parsed.source }
-                : cur,
-            )
+            setDraft((cur) => (cur ? draftFromParsed(parsed, cur) : cur))
+          }}
+          onPaste={(e) => {
+            const text = e.clipboardData.getData('text/plain')
+            if (!text?.trim()) return
+            e.preventDefault()
+            const nextUrl = text.trim()
+            setUrlInput(nextUrl)
+            openDraftFromRaw(nextUrl, { showEmptyError: true })
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {

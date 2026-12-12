@@ -76,7 +76,8 @@
   flex-shrink: 0;
   position: sticky;
   top: 0;
-  z-index: 12;
+  /* Above detail sheet (20) so 貼連結新增 stays usable while a card is open */
+  z-index: 40;
   padding: 0.95rem 1.1rem 0.55rem;
   background: linear-gradient(
     180deg,

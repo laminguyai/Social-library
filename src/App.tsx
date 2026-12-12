@@ -67,7 +67,10 @@ export default function App() {
         <header className="sl-top">
           <p className="sl-brand">Social Library</p>
           <p className="sl-tagline">把 IG、Threads 的收藏，變成自己的好吃好玩地圖</p>
-          <PasteLinkBar onCreate={handleCreate} />
+          <PasteLinkBar
+            onCreate={handleCreate}
+            onInteract={() => setSelectedId(null)}
+          />
         </header>
 
         <FilterBar active={filter} onChange={handleFilter} count={filtered.length} />
