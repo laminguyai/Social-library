@@ -155,26 +155,20 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
             const native = e.nativeEvent as InputEvent
             const inputType = native.inputType ?? ''
             const inserted = native.data ?? ''
-            // Desktop paste uses insertFromPaste*; some mobile clipboards arrive
-            // as insertText/insertReplacementText with the whole URL as data.
+            const lengthDelta = Math.abs(nextUrl.length - prevUrl.length)
+            // Desktop paste uses insertFromPaste*. Some mobile clipboards use
+            // insertText with the full URL as data — require a matching length
+            // jump so keyboard composition with a long `data` blob is ignored.
             const fromPaste =
               inputType === 'insertFromPaste' ||
               inputType === 'insertFromPasteAsQuotation' ||
               inputType === 'insertFromDrop' ||
               ((inputType === 'insertText' ||
                 inputType === 'insertReplacementText') &&
-                inserted.length > 12)
+                inserted.length > 12 &&
+                lengthDelta > 12)
 
             if (!fromPaste) {
-              setError(null)
-              return
-            }
-
-            // Ignore tiny residual inserts that somehow carry a long data blob
-            if (
-              inserted.length <= 12 &&
-              Math.abs(nextUrl.length - prevUrl.length) <= 2
-            ) {
               setError(null)
               return
             }
