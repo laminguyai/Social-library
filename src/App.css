@@ -17,6 +17,7 @@
   background: var(--siesta);
   color: var(--ink);
   font-family: 'Noto Sans TC', 'Sora', sans-serif;
+  touch-action: manipulation;
 }
 
 .sl-atmosphere {
@@ -135,7 +136,7 @@
   padding: 0.55rem 0.75rem;
   background: rgba(255, 255, 255, 0.72);
   color: var(--hei);
-  font-size: 0.88rem;
+  font-size: 16px;
   outline: none;
 }
 
@@ -194,6 +195,12 @@
   margin: 0;
   font-size: 0.75rem;
   color: var(--whale);
+}
+
+.sl-paste-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
 }
 
 .sl-paste-cats {

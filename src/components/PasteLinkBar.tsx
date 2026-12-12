@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Category, Save, Source } from '../data/saves'
 import { todayDateString } from '../lib/dates'
-import { fetchLinkPreview } from '../lib/fetchPreview'
+import { fetchLinkPreview, geocodePlace } from '../lib/fetchPreview'
 import { parseSocialLink } from '../lib/parseLink'
 import { brandPlaceholderThumb } from '../lib/thumb'
 
@@ -10,6 +10,7 @@ type Draft = {
   source: Source
   title: string
   place: string
+  area: string
   category: Category
   note: string
   thumb?: string
@@ -72,6 +73,7 @@ function draftFromParsed(
     source: parsed.source,
     title: parsed.hintTitle.slice(0, 40) || '新收藏',
     place: '待補地點',
+    area: '待補地區',
     category: 'food',
     note: '',
   }
@@ -113,6 +115,14 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
       return {
         ...cur,
         title: shouldReplaceTitle && preview.title ? preview.title : cur.title,
+        place:
+          (cur.place === '待補地點' || !cur.place.trim()) && preview.place
+            ? preview.place
+            : cur.place,
+        area:
+          (cur.area === '待補地區' || !cur.area.trim()) && preview.area
+            ? preview.area
+            : cur.area,
         note: !cur.note.trim() && preview.description ? preview.description : cur.note,
         thumb: cur.thumb ?? preview.image,
       }
@@ -159,11 +169,14 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const submit = () => {
+  const [saving, setSaving] = useState(false)
+
+  const submit = async () => {
     if (!draft) {
       startDraft()
       return
     }
+    if (saving) return
 
     const parsed = parseSocialLink(urlInput)
     if ('error' in parsed) {
@@ -176,9 +189,15 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
       return
     }
 
+    const nextPlace = draft.place.trim()
+    const nextArea = draft.area.trim() || DEFAULT_COORDS.area
+    setSaving(true)
+    const coords = await geocodePlace(nextPlace, nextArea)
+    setSaving(false)
+
     onCreate({
       title: draft.title.trim(),
-      place: draft.place.trim(),
+      place: nextPlace,
       category: draft.category,
       source: parsed.source,
       url: parsed.url,
@@ -188,7 +207,9 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
       tags: ['新收藏'],
       addedAt: todayDateString(),
       thumb: draft.thumb ?? brandPlaceholderThumb(draft.category, draft.title.trim()),
-      ...DEFAULT_COORDS,
+      lat: coords?.lat ?? DEFAULT_COORDS.lat,
+      lng: coords?.lng ?? DEFAULT_COORDS.lng,
+      area: nextArea,
     })
     fetchToken.current++
     setFetching(false)
@@ -260,8 +281,13 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
             }
           }}
         />
-        <button type="button" className="sl-paste-btn" onClick={submit}>
-          {draft ? '建立' : '新增'}
+        <button
+          type="button"
+          className="sl-paste-btn"
+          disabled={saving}
+          onClick={() => void submit()}
+        >
+          {saving ? '定位中' : draft ? '建立' : '新增'}
         </button>
       </div>
 
@@ -280,13 +306,22 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
             value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
           />
-          <input
-            className="sl-paste-field"
-            aria-label="地點"
-            placeholder="地點名稱"
-            value={draft.place}
-            onChange={(e) => setDraft({ ...draft, place: e.target.value })}
-          />
+          <div className="sl-paste-grid">
+            <input
+              className="sl-paste-field"
+              aria-label="地點"
+              placeholder="地點名稱"
+              value={draft.place}
+              onChange={(e) => setDraft({ ...draft, place: e.target.value })}
+            />
+            <input
+              className="sl-paste-field"
+              aria-label="地區"
+              placeholder="地區（例如 首爾 · 聖水洞）"
+              value={draft.area}
+              onChange={(e) => setDraft({ ...draft, area: e.target.value })}
+            />
+          </div>
           <textarea
             className="sl-paste-field sl-paste-textarea"
             aria-label="原文開頭或備註"
