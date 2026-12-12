@@ -20,17 +20,38 @@ type Props = {
 
 const DEFAULT_COORDS = { lat: 25.033, lng: 121.5654, area: '待補地區' }
 
+function clipboardUrl(data: DataTransfer): string {
+  const plain = data.getData('text/plain')?.trim() ?? ''
+  if (plain) return plain
+
+  // iOS share-sheet pastes often expose only text/uri-list
+  const uriList = data.getData('text/uri-list')
+  if (!uriList) return ''
+  const line = uriList
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l && !l.startsWith('#'))
+  return line ?? ''
+}
+
 function draftFromParsed(
   parsed: { url: string; source: Source; hintTitle: string },
   prev: Draft | null,
+  { keepFields }: { keepFields: boolean },
 ): Draft {
-  const sameUrl = prev?.url === parsed.url
+  if (keepFields && prev) {
+    return {
+      ...prev,
+      url: parsed.url,
+      source: parsed.source,
+    }
+  }
   return {
     url: parsed.url,
     source: parsed.source,
-    title: sameUrl && prev?.title ? prev.title : parsed.hintTitle.slice(0, 40) || '新收藏',
-    place: sameUrl && prev?.place ? prev.place : '待補地點',
-    category: sameUrl && prev?.category ? prev.category : 'food',
+    title: parsed.hintTitle.slice(0, 40) || '新收藏',
+    place: '待補地點',
+    category: 'food',
   }
 }
 
@@ -39,23 +60,29 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
 
-  const openDraftFromRaw = (raw: string, { showEmptyError }: { showEmptyError: boolean }) => {
+  const openDraftFromRaw = (
+    raw: string,
+    {
+      showEmptyError,
+      keepFields,
+    }: { showEmptyError: boolean; keepFields: boolean },
+  ) => {
     const parsed = parseSocialLink(raw)
     if ('error' in parsed) {
       if (showEmptyError || raw.trim()) {
         setError(parsed.error)
       }
-      setDraft(null)
+      if (!keepFields) setDraft(null)
       return false
     }
     setError(null)
     onInteract?.()
-    setDraft((prev) => draftFromParsed(parsed, prev))
+    setDraft((prev) => draftFromParsed(parsed, prev, { keepFields }))
     return true
   }
 
   const startDraft = () => {
-    openDraftFromRaw(urlInput, { showEmptyError: true })
+    openDraftFromRaw(urlInput, { showEmptyError: true, keepFields: false })
   }
 
   const submit = () => {
@@ -107,22 +134,39 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
           autoComplete="url"
           placeholder="貼上 Instagram 或 Threads 連結…"
           value={urlInput}
+          onFocus={() => onInteract?.()}
           onChange={(e) => {
             const nextUrl = e.target.value
+            const jumped = nextUrl.length - urlInput.length > 8
             setUrlInput(nextUrl)
             setError(null)
-            if (!draft) return
+
             const parsed = parseSocialLink(nextUrl)
             if ('error' in parsed) return
-            setDraft((cur) => (cur ? draftFromParsed(parsed, cur) : cur))
+
+            if (draft) {
+              // Preserve title / place / category while the user tweaks the URL
+              setDraft((cur) =>
+                cur ? draftFromParsed(parsed, cur, { keepFields: true }) : cur,
+              )
+              return
+            }
+
+            // Native paste with only text/uri-list may skip onPaste; treat a
+            // large value jump as paste and open the draft.
+            if (jumped) {
+              openDraftFromRaw(nextUrl, {
+                showEmptyError: false,
+                keepFields: false,
+              })
+            }
           }}
           onPaste={(e) => {
-            const text = e.clipboardData.getData('text/plain')
-            if (!text?.trim()) return
+            const text = clipboardUrl(e.clipboardData)
+            if (!text) return
             e.preventDefault()
-            const nextUrl = text.trim()
-            setUrlInput(nextUrl)
-            openDraftFromRaw(nextUrl, { showEmptyError: true })
+            setUrlInput(text)
+            openDraftFromRaw(text, { showEmptyError: true, keepFields: false })
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
