@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { SAVES, type Save } from './data/saves'
+import { useEffect, useMemo, useState } from 'react'
+import { type Save } from './data/saves'
+import { loadSaves, persistSaves } from './lib/storage'
 import type { FilterId } from './types/filters'
 import { MapView } from './components/MapView'
 import { FilterBar } from './components/FilterBar'
@@ -17,10 +18,14 @@ function matchesFilter(filter: FilterId, category: string, source: string) {
 }
 
 export default function App() {
-  const [saves, setSaves] = useState<Save[]>(SAVES)
+  const [saves, setSaves] = useState<Save[]>(() => loadSaves())
   const [tab, setTab] = useState<TabId>('list')
   const [filter, setFilter] = useState<FilterId>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  useEffect(() => {
+    persistSaves(saves)
+  }, [saves])
 
   const filtered = useMemo(
     () => saves.filter((s) => matchesFilter(filter, s.category, s.source)),
@@ -49,6 +54,10 @@ export default function App() {
     setFilter('all')
     setSelectedId(id)
     setTab('list')
+  }
+
+  const handleUpdate = (id: string, patch: Partial<Omit<Save, 'id'>>) => {
+    setSaves((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)))
   }
 
   const handleDelete = (id: string) => {
@@ -119,6 +128,7 @@ export default function App() {
             save={selected}
             onClose={() => setSelectedId(null)}
             onOpenMap={openOnMap}
+            onUpdate={handleUpdate}
             onDelete={handleDelete}
           />
         )}

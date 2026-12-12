@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Category, Save, Source } from '../data/saves'
 import { todayDateString } from '../lib/dates'
+import { fetchLinkPreview } from '../lib/fetchPreview'
 import { parseSocialLink } from '../lib/parseLink'
 import { brandPlaceholderThumb } from '../lib/thumb'
 
@@ -10,6 +11,8 @@ type Draft = {
   title: string
   place: string
   category: Category
+  note: string
+  thumb?: string
 }
 
 type Props = {
@@ -52,6 +55,7 @@ function draftFromParsed(
     title: parsed.hintTitle.slice(0, 40) || '新收藏',
     place: '待補地點',
     category: 'food',
+    note: '',
   }
 }
 
@@ -59,8 +63,42 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
   const [urlInput, setUrlInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
+  const [fetching, setFetching] = useState(false)
+  const [fetchHint, setFetchHint] = useState<string | null>(null)
   /** Mobile may fire paste with empty clipboardData; open after native insert. */
   const openAfterNativePaste = useRef(false)
+  const fetchToken = useRef(0)
+
+  const loadPreview = async (targetUrl: string, initialHintTitle: string) => {
+    const token = ++fetchToken.current
+    setFetching(true)
+    setFetchHint('正在抓取原文開頭…')
+
+    const preview = await fetchLinkPreview(targetUrl)
+    if (fetchToken.current !== token) return
+
+    setFetching(false)
+    if (!preview) {
+      setFetchHint('無法自動抓取原文，可手動填寫下方內容')
+      return
+    }
+
+    setFetchHint(preview.description ? '已抓取原文開頭，可自由修改' : '已取得部分資訊，可補充備註')
+    setDraft((cur) => {
+      if (!cur || cur.url !== targetUrl) return cur
+      const shouldReplaceTitle =
+        !cur.title.trim() ||
+        cur.title === initialHintTitle.slice(0, 40) ||
+        cur.title === 'IG 新收藏' ||
+        cur.title === 'Threads 新收藏'
+      return {
+        ...cur,
+        title: shouldReplaceTitle && preview.title ? preview.title : cur.title,
+        note: !cur.note.trim() && preview.description ? preview.description : cur.note,
+        thumb: cur.thumb ?? preview.image,
+      }
+    })
+  }
 
   const openDraftFromRaw = (
     raw: string,
@@ -80,6 +118,9 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
     setError(null)
     onInteract?.()
     setDraft((prev) => draftFromParsed(parsed, prev, { keepFields }))
+    if (!keepFields) {
+      void loadPreview(parsed.url, parsed.hintTitle)
+    }
     return true
   }
 
@@ -110,12 +151,17 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
       category: draft.category,
       source: parsed.source,
       url: parsed.url,
-      note: '從貼上連結新增（尚未抓取原文，可之後再編輯）',
+      note:
+        draft.note.trim() ||
+        '從貼上連結新增（尚未抓取原文，可之後再編輯）',
       tags: ['新收藏'],
       addedAt: todayDateString(),
-      thumb: brandPlaceholderThumb(draft.category, draft.title.trim()),
+      thumb: draft.thumb ?? brandPlaceholderThumb(draft.category, draft.title.trim()),
       ...DEFAULT_COORDS,
     })
+    fetchToken.current++
+    setFetching(false)
+    setFetchHint(null)
     setUrlInput('')
     setDraft(null)
     setError(null)
@@ -194,6 +240,7 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
         <div className="sl-paste-draft">
           <p className="sl-paste-source">
             來源：{draft.source === 'ig' ? 'Instagram' : 'Threads'}
+            {fetchHint ? ` · ${fetchHint}` : ''}
           </p>
           <input
             className="sl-paste-field"
@@ -208,6 +255,14 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
             placeholder="地點名稱"
             value={draft.place}
             onChange={(e) => setDraft({ ...draft, place: e.target.value })}
+          />
+          <textarea
+            className="sl-paste-field sl-paste-textarea"
+            aria-label="原文開頭或備註"
+            placeholder={fetching ? '正在抓取原文開頭…' : '原文開頭內容／備註（可留空之後編輯）'}
+            rows={3}
+            value={draft.note}
+            onChange={(e) => setDraft({ ...draft, note: e.target.value })}
           />
           <div className="sl-paste-cats" role="group" aria-label="分類">
             <button
@@ -228,6 +283,9 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
               type="button"
               className="sl-paste-cancel"
               onClick={() => {
+                fetchToken.current++
+                setFetching(false)
+                setFetchHint(null)
                 setDraft(null)
                 setError(null)
               }}

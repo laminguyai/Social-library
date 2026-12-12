@@ -795,6 +795,55 @@
   margin-top: 0.25rem;
 }
 
+.sl-paste-textarea {
+  resize: vertical;
+  min-height: 4.5rem;
+  font-family: inherit;
+  line-height: 1.45;
+}
+
+.sl-detail-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.25rem;
+}
+
+.sl-detail-edit-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--whale);
+}
+
+.sl-detail-edit-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+
+.sl-detail-edit-btn {
+  border: 1px solid rgba(30, 52, 66, 0.22);
+  border-radius: 2px;
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  background: rgba(255, 250, 245, 0.85);
+  color: var(--hei);
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.03em;
+  width: 100%;
+  cursor: pointer;
+}
+
+.sl-detail-edit-btn:hover {
+  background: #fffaf5;
+  border-color: var(--hei);
+}
+
 @media (min-width: 480px) {
   .sl-root {
     padding: 1.25rem 0;
