@@ -137,6 +137,7 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
           onFocus={() => onInteract?.()}
           onChange={(e) => {
             const nextUrl = e.target.value
+            const prevUrl = urlInput
             setUrlInput(nextUrl)
 
             const parsed = parseSocialLink(nextUrl)
@@ -151,15 +152,29 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
               return
             }
 
-            // Prefer InputEvent.inputType over length heuristics so manual
-            // mid-string edits are not mistaken for paste.
-            const inputType = (e.nativeEvent as InputEvent).inputType
+            const native = e.nativeEvent as InputEvent
+            const inputType = native.inputType ?? ''
+            const inserted = native.data ?? ''
+            // Desktop paste uses insertFromPaste*; some mobile clipboards arrive
+            // as insertText/insertReplacementText with the whole URL as data.
             const fromPaste =
               inputType === 'insertFromPaste' ||
               inputType === 'insertFromPasteAsQuotation' ||
-              inputType === 'insertFromDrop'
+              inputType === 'insertFromDrop' ||
+              ((inputType === 'insertText' ||
+                inputType === 'insertReplacementText') &&
+                inserted.length > 12)
 
             if (!fromPaste) {
+              setError(null)
+              return
+            }
+
+            // Ignore tiny residual inserts that somehow carry a long data blob
+            if (
+              inserted.length <= 12 &&
+              Math.abs(nextUrl.length - prevUrl.length) <= 2
+            ) {
               setError(null)
               return
             }
