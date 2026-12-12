@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Category, Save, Source } from '../data/saves'
 import { todayDateString } from '../lib/dates'
 import { parseSocialLink } from '../lib/parseLink'
@@ -59,6 +59,8 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
   const [urlInput, setUrlInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
+  /** Mobile may fire paste with empty clipboardData; open after native insert. */
+  const openAfterNativePaste = useRef(false)
 
   const openDraftFromRaw = (
     raw: string,
@@ -91,7 +93,6 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
       return
     }
 
-    // Re-parse the live URL field so edits after draft start are not ignored
     const parsed = parseSocialLink(urlInput)
     if ('error' in parsed) {
       setError(parsed.error)
@@ -137,53 +138,42 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
           onFocus={() => onInteract?.()}
           onChange={(e) => {
             const nextUrl = e.target.value
-            const prevUrl = urlInput
             setUrlInput(nextUrl)
 
+            if (openAfterNativePaste.current) {
+              openAfterNativePaste.current = false
+              openDraftFromRaw(nextUrl, {
+                showEmptyError: true,
+                keepFields: false,
+              })
+              return
+            }
+
+            setError(null)
+            if (!draft) return
             const parsed = parseSocialLink(nextUrl)
-
-            if (draft) {
-              setError(null)
-              if ('error' in parsed) return
-              // Preserve title / place / category while the user tweaks the URL
-              setDraft((cur) =>
-                cur ? draftFromParsed(parsed, cur, { keepFields: true }) : cur,
-              )
-              return
-            }
-
-            const native = e.nativeEvent as InputEvent
-            const inputType = native.inputType ?? ''
-            const inserted = native.data ?? ''
-            const lengthDelta = Math.abs(nextUrl.length - prevUrl.length)
-            // Desktop paste uses insertFromPaste*. Some mobile clipboards use
-            // insertText with the full URL as data — require a matching length
-            // jump so keyboard composition with a long `data` blob is ignored.
-            const fromPaste =
-              inputType === 'insertFromPaste' ||
-              inputType === 'insertFromPasteAsQuotation' ||
-              inputType === 'insertFromDrop' ||
-              ((inputType === 'insertText' ||
-                inputType === 'insertReplacementText') &&
-                inserted.length > 12 &&
-                lengthDelta > 12)
-
-            if (!fromPaste) {
-              setError(null)
-              return
-            }
-
-            openDraftFromRaw(nextUrl, {
-              showEmptyError: true,
-              keepFields: false,
-            })
+            if ('error' in parsed) return
+            setDraft((cur) =>
+              cur ? draftFromParsed(parsed, cur, { keepFields: true }) : cur,
+            )
           }}
           onPaste={(e) => {
             const text = clipboardUrl(e.clipboardData)
-            if (!text) return
-            e.preventDefault()
-            setUrlInput(text)
-            openDraftFromRaw(text, { showEmptyError: true, keepFields: false })
+            if (text) {
+              e.preventDefault()
+              openAfterNativePaste.current = false
+              setUrlInput(text)
+              openDraftFromRaw(text, {
+                showEmptyError: true,
+                keepFields: false,
+              })
+              return
+            }
+            // Let the browser insert; open draft from the following onChange
+            openAfterNativePaste.current = true
+            window.setTimeout(() => {
+              openAfterNativePaste.current = false
+            }, 50)
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
