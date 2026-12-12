@@ -207,6 +207,14 @@ export function DetailPanel({ save, onClose, onOpenMap, onUpdate, onDelete }: Pr
                   在地圖上看
                 </button>
               )}
+              <a
+                className="sl-detail-edit-btn sl-detail-gmaps-link"
+                href={`https://www.google.com/maps/search/?api=1&query=${save.lat},${save.lng}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                用 Google 地圖開啟
+              </a>
               {onDelete &&
                 (confirmDelete ? (
                   <div className="sl-detail-delete-row">

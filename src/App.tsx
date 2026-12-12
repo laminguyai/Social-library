@@ -139,6 +139,14 @@ export default function App() {
               <strong>{selected.title}</strong>
               <span>{selected.place}</span>
             </div>
+            <a
+              className="sl-map-caption-link"
+              href={`https://www.google.com/maps/search/?api=1&query=${selected.lat},${selected.lng}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Google 地圖
+            </a>
             <button
               type="button"
               className="sl-map-caption-close"

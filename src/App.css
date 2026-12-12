@@ -638,6 +638,24 @@
   color: var(--strawberry);
 }
 
+.sl-map-caption-link {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.65rem;
+  border-radius: 2px;
+  background: var(--hei);
+  color: var(--siesta);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sl-map-caption-link:hover {
+  opacity: 0.9;
+}
+
 .sl-map-caption-close {
   border: none;
   background: transparent;
@@ -842,6 +860,14 @@
 .sl-detail-edit-btn:hover {
   background: #fffaf5;
   border-color: var(--hei);
+}
+
+.sl-detail-gmaps-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
 }
 
 @media (min-width: 480px) {
