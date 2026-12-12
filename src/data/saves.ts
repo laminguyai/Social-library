@@ -42,7 +42,7 @@ const SEEDS: SaveSeed[] = [
     lng: 126.978,
     area: '首爾',
     addedAt: '2026-12-12',
-    thumb: '/thumbs/ig-real-1.jpg',
+    thumb: `${import.meta.env.BASE_URL}thumbs/ig-real-1.jpg`,
   },
   {
     id: 'ig-real-2',
@@ -57,7 +57,7 @@ const SEEDS: SaveSeed[] = [
     lng: 127.0557,
     area: '首爾 · 聖水洞',
     addedAt: '2026-12-12',
-    thumb: '/thumbs/ig-real-2.jpg',
+    thumb: `${import.meta.env.BASE_URL}thumbs/ig-real-2.jpg`,
   },
 ]
 
