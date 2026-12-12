@@ -1,0 +1,28 @@
+{
+  "name": "Social Library",
+  "short_name": "Social Lib",
+  "description": "把 IG、Threads 的收藏，變成自己的好吃好玩地圖",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9d8c8",
+  "theme_color": "#142030",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}

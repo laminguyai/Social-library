@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Category, Save, Source } from '../data/saves'
 import { todayDateString } from '../lib/dates'
 import { fetchLinkPreview } from '../lib/fetchPreview'
@@ -22,6 +22,24 @@ type Props = {
 }
 
 const DEFAULT_COORDS = { lat: 25.033, lng: 121.5654, area: '待補地區' }
+
+function extractSharedLink(params: URLSearchParams): string {
+  const candidates = [
+    params.get('url') ?? '',
+    params.get('text') ?? '',
+    params.get('title') ?? '',
+  ]
+  for (const raw of candidates) {
+    const trimmed = raw.trim()
+    if (!trimmed) continue
+    const match = trimmed.match(/https?:\/\/[^\s"'<>]+/i)
+    if (match) return match[0]
+    if (/^(www\.)?(instagram\.com|instagr\.am|threads\.net|threads\.com)/i.test(trimmed)) {
+      return trimmed
+    }
+  }
+  return ''
+}
 
 function clipboardUrl(data: DataTransfer): string {
   const plain = data.getData('text/plain')?.trim() ?? ''
@@ -68,6 +86,7 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
   /** Mobile may fire paste with empty clipboardData; open after native insert. */
   const openAfterNativePaste = useRef(false)
   const fetchToken = useRef(0)
+  const handledShare = useRef(false)
 
   const loadPreview = async (targetUrl: string, initialHintTitle: string) => {
     const token = ++fetchToken.current
@@ -127,6 +146,18 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
   const startDraft = () => {
     openDraftFromRaw(urlInput, { showEmptyError: true, keepFields: false })
   }
+
+  useEffect(() => {
+    if (handledShare.current) return
+    const params = new URLSearchParams(window.location.search)
+    const shared = extractSharedLink(params)
+    if (!shared) return
+    handledShare.current = true
+    setUrlInput(shared)
+    openDraftFromRaw(shared, { showEmptyError: false, keepFields: false })
+    window.history.replaceState({}, '', `${window.location.pathname}${window.location.hash}`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const submit = () => {
     if (!draft) {
