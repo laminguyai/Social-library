@@ -137,17 +137,6 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
           onFocus={() => onInteract?.()}
           onChange={(e) => {
             const nextUrl = e.target.value
-            const prevUrl = urlInput
-            // Native paste may skip onPaste (e.g. text/uri-list only). Detect
-            // paste-like edits: big growth, empty→filled, or full replace.
-            const looksLikePaste =
-              nextUrl.length - prevUrl.length > 8 ||
-              (prevUrl.length === 0 && nextUrl.trim().length > 12) ||
-              (prevUrl.length > 0 &&
-                nextUrl !== prevUrl &&
-                !nextUrl.startsWith(prevUrl) &&
-                !prevUrl.startsWith(nextUrl))
-
             setUrlInput(nextUrl)
 
             const parsed = parseSocialLink(nextUrl)
@@ -162,12 +151,19 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
               return
             }
 
-            if (!looksLikePaste) {
+            // Prefer InputEvent.inputType over length heuristics so manual
+            // mid-string edits are not mistaken for paste.
+            const inputType = (e.nativeEvent as InputEvent).inputType
+            const fromPaste =
+              inputType === 'insertFromPaste' ||
+              inputType === 'insertFromPasteAsQuotation' ||
+              inputType === 'insertFromDrop'
+
+            if (!fromPaste) {
               setError(null)
               return
             }
 
-            // Same feedback path as onPaste (including invalid URL errors)
             openDraftFromRaw(nextUrl, {
               showEmptyError: true,
               keepFields: false,
