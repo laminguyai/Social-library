@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { type Save } from './data/saves'
+import { type DetailEditPatch, type Save } from './data/saves'
 import { loadSaves, persistSaves } from './lib/storage'
 import type { FilterId } from './types/filters'
 import { MapView } from './components/MapView'
@@ -56,7 +56,7 @@ export default function App() {
     setTab('list')
   }
 
-  const handleUpdate = (id: string, patch: Partial<Omit<Save, 'id'>>) => {
+  const handleUpdate = (id: string, patch: DetailEditPatch) => {
     setSaves((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)))
   }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Category, Save } from '../data/saves'
+import type { Category, DetailEditPatch, Save } from '../data/saves'
 import { formatAddedDate } from '../lib/dates'
 import { ThumbImage } from './ThumbImage'
 
@@ -7,7 +7,7 @@ type Props = {
   save: Save | null
   onClose: () => void
   onOpenMap?: (id: string) => void
-  onUpdate?: (id: string, patch: Partial<Omit<Save, 'id'>>) => void
+  onUpdate?: (id: string, patch: DetailEditPatch) => void
   onDelete?: (id: string) => void
 }
 

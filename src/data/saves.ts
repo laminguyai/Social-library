@@ -22,6 +22,13 @@ export type Save = {
   thumb?: string
 }
 
+export type DetailEditPatch = Pick<
+  Save,
+  'title' | 'place' | 'area' | 'category' | 'note'
+> & {
+  tags: string[]
+}
+
 type SaveSeed = Omit<Save, 'thumb'> & { thumb?: string }
 
 /**
