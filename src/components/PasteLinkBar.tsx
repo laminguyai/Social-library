@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Category, Save, Source } from '../data/saves'
 import { todayDateString } from '../lib/dates'
+import { applyLinkPreview, hintTitleForDraft } from '../lib/applyLinkPreview'
 import { fetchLinkPreview, geocodePlace } from '../lib/fetchPreview'
 import { parseSocialLink } from '../lib/parseLink'
 import { brandPlaceholderThumb } from '../lib/thumb'
@@ -71,7 +72,7 @@ function draftFromParsed(
   return {
     url: parsed.url,
     source: parsed.source,
-    title: parsed.hintTitle.slice(0, 40) || '新收藏',
+    title: hintTitleForDraft(parsed.hintTitle),
     place: '待補地點',
     area: '待補地區',
     category: 'food',
@@ -107,25 +108,7 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
     setFetchHint(preview.description ? '已抓取原文開頭，可自由修改' : '已取得部分資訊，可補充備註')
     setDraft((cur) => {
       if (!cur || cur.url !== targetUrl) return cur
-      const shouldReplaceTitle =
-        !cur.title.trim() ||
-        cur.title === initialHintTitle.slice(0, 40) ||
-        cur.title === 'IG 新收藏' ||
-        cur.title === 'Threads 新收藏'
-      return {
-        ...cur,
-        title: shouldReplaceTitle && preview.title ? preview.title : cur.title,
-        place:
-          (cur.place === '待補地點' || !cur.place.trim()) && preview.place
-            ? preview.place
-            : cur.place,
-        area:
-          (cur.area === '待補地區' || !cur.area.trim()) && preview.area
-            ? preview.area
-            : cur.area,
-        note: !cur.note.trim() && preview.description ? preview.description : cur.note,
-        thumb: cur.thumb ?? preview.image,
-      }
+      return applyLinkPreview(cur, preview, initialHintTitle)
     })
   }
 
