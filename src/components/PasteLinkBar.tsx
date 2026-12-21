@@ -4,6 +4,7 @@ import { todayDateString } from '../lib/dates'
 import { applyLinkPreview, hintTitleForDraft } from '../lib/applyLinkPreview'
 import { fetchLinkPreview, geocodePlace } from '../lib/fetchPreview'
 import { parseSocialLink } from '../lib/parseLink'
+import { readPasteClipboard } from '../lib/readPasteClipboard'
 import { brandPlaceholderThumb } from '../lib/thumb'
 
 type Draft = {
@@ -43,20 +44,6 @@ function extractSharedLink(params: URLSearchParams): string {
   return ''
 }
 
-function clipboardUrl(data: DataTransfer): string {
-  const plain = data.getData('text/plain')?.trim() ?? ''
-  if (plain) return plain
-
-  // iOS share-sheet pastes often expose only text/uri-list
-  const uriList = data.getData('text/uri-list')
-  if (!uriList) return ''
-  const line = uriList
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .find((l) => l && !l.startsWith('#'))
-  return line ?? ''
-}
-
 function draftFromParsed(
   parsed: { url: string; source: Source; hintTitle: string },
   prev: Draft | null,
@@ -86,7 +73,6 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [fetching, setFetching] = useState(false)
   const [fetchHint, setFetchHint] = useState<string | null>(null)
-  /** Mobile may fire paste with empty clipboardData; open after native insert. */
   const openAfterNativePaste = useRef(false)
   const fetchToken = useRef(0)
   const handledShare = useRef(false)
@@ -239,18 +225,17 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
             )
           }}
           onPaste={(e) => {
-            const text = clipboardUrl(e.clipboardData)
-            if (text) {
+            const pasted = readPasteClipboard(e.clipboardData)
+            if (pasted.kind === 'text') {
               e.preventDefault()
               openAfterNativePaste.current = false
-              setUrlInput(text)
-              openDraftFromRaw(text, {
+              setUrlInput(pasted.text)
+              openDraftFromRaw(pasted.text, {
                 showEmptyError: true,
                 keepFields: false,
               })
               return
             }
-            // Let the browser insert; open draft from the following onChange
             openAfterNativePaste.current = true
             window.setTimeout(() => {
               openAfterNativePaste.current = false
