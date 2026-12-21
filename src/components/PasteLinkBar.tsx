@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Category, Save, Source } from '../data/saves'
 import { todayDateString } from '../lib/dates'
 import { applyLinkPreview, hintTitleForDraft } from '../lib/applyLinkPreview'
@@ -126,16 +126,19 @@ export function PasteLinkBar({ onCreate, onInteract }: Props) {
     openDraftFromRaw(urlInput, { showEmptyError: true, keepFields: false })
   }
 
+  const openSharedDraft = useEffectEvent((shared: string) => {
+    setUrlInput(shared)
+    openDraftFromRaw(shared, { showEmptyError: false, keepFields: false })
+  })
+
   useEffect(() => {
     if (handledShare.current) return
     const params = new URLSearchParams(window.location.search)
     const shared = extractSharedLink(params)
     if (!shared) return
     handledShare.current = true
-    setUrlInput(shared)
-    openDraftFromRaw(shared, { showEmptyError: false, keepFields: false })
+    openSharedDraft(shared)
     window.history.replaceState({}, '', `${window.location.pathname}${window.location.hash}`)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const [saving, setSaving] = useState(false)
